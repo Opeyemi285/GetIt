@@ -656,3 +656,11 @@
 {"_e":"metro:bundling:progress","_t":1792159599947,"id":"2","progress":0.999,"total":830,"current":830}
 {"_e":"metro:bundling:progress","_t":1792159600077,"id":"2","progress":0.999,"total":840,"current":840}
 {"_e":"metro:bundling:done","_t":1792159600761,"id":"2","total":840,"ms":22513.1532}
+{"_e":"root:init","_t":1795714875536,"format":"v0-jsonl","version":"57.0.29"}
+{"_e":"env:mode","_t":1795714875538,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1795714875541,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1795714876979,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../..\\..\\app","serverComponents":false,"serverActions":false,"serverRendering":false,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1795714878730,"serverRoot":"../..\\..","projectRoot":"../..\\..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":false,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1795714880457,"plugins":[]}
+{"_e":"metro:instantiate","_t":1795714883217,"atlas":false,"workers":6,"host":"::","port":8081}
+{"_e":"metro:client_log","_t":1795715214414,"level":"error","data":["Project is incompatible with this version of Expo Go\n\n• The installed version of Expo Go is for SDK 58.\n• The project you opened uses SDK 57.\n\nHow to fix this error:\nEither upgrade this project to SDK 58 or install an older version of Expo Go that is compatible with your project.\n\n<a href='https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/'>Learn how to upgrade to SDK 58.</a>\n\n<a href='https://expo.dev/go?sdkVersion=57&platform=android&device=true'>Learn how to install Expo Go for SDK 57</a>."]}
