@@ -80,7 +80,7 @@ export default function InstallPromptToast() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <img
-            src="/icon-192.png"
+            src="/logo.png"
             alt="GetIt"
             className="h-11 w-11 rounded-xl object-cover"
           />
