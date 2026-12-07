@@ -22,3 +22,7 @@ app.include_router(messages.router)
 @app.get("/")
 def root():
     return {"status": "GetIt API is running"}
+
+@app.get("/health")
+def health_check():
+    return {"status": "OK"}
