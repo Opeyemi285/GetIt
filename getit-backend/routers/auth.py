@@ -3,7 +3,14 @@ from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr
 from jose import JWTError, jwt
 from database import supabase
-from utils.security import hash_password, verify_password, create_access_token, generate_otp
+from utils.security import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    generate_otp,
+    hash_otp,
+    verify_otp_hash,
+)
 from utils.email import send_verification_email
 from datetime import datetime, timedelta, timezone
 import os
@@ -11,6 +18,9 @@ import os
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
+optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login", auto_error=False)
+
+MAX_OTP_ATTEMPTS = 5
 
 
 def get_current_user_id(token: str = Depends(oauth2_scheme)) -> str:
@@ -23,8 +33,6 @@ def get_current_user_id(token: str = Depends(oauth2_scheme)) -> str:
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
-optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login", auto_error=False)
-
 
 def get_optional_user_id(token: str | None = Depends(optional_oauth2_scheme)) -> str | None:
     """Returns the user id if a valid token is sent, otherwise None (guest)."""
@@ -34,13 +42,14 @@ def get_optional_user_id(token: str | None = Depends(optional_oauth2_scheme)) ->
         payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
         return payload.get("user_id")
     except JWTError:
-        return None  # an expired token just means "guest" instead of an error
+        return None
 
 
 class RegisterStartRequest(BaseModel):
     first_name: str
     last_name: str
     email: EmailStr
+
 
 @router.post("/register/start")
 def register_start(data: RegisterStartRequest):
@@ -53,9 +62,10 @@ def register_start(data: RegisterStartRequest):
 
     supabase.table("email_verifications").upsert({
         "email": data.email,
-        "code": otp,
+        "code": hash_otp(otp),
         "expires_at": expires_at,
-        "used": False
+        "used": False,
+        "attempts": 0,
     }, on_conflict="email").execute()
 
     send_verification_email(data.email, otp, data.first_name)
@@ -65,6 +75,7 @@ def register_start(data: RegisterStartRequest):
 class VerifyOTPRequest(BaseModel):
     email: EmailStr
     code: str
+
 
 @router.post("/register/verify")
 def verify_otp(data: VerifyOTPRequest):
@@ -76,13 +87,30 @@ def verify_otp(data: VerifyOTPRequest):
 
     record = result.data[0]
 
-    if record["code"] != data.code:
+    if datetime.now(timezone.utc) > datetime.fromisoformat(record["expires_at"]):
+        supabase.table("email_verifications").delete().eq("id", record["id"]).execute()
+        raise HTTPException(status_code=400, detail="Code has expired. Please request a new one.")
+
+    attempts = record.get("attempts", 0)
+    if attempts >= MAX_OTP_ATTEMPTS:
+        supabase.table("email_verifications").delete().eq("id", record["id"]).execute()
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Please request a new code.")
+
+    if not verify_otp_hash(data.code, record["code"]):
+        new_attempts = attempts + 1
+        if new_attempts >= MAX_OTP_ATTEMPTS:
+            supabase.table("email_verifications").delete().eq("id", record["id"]).execute()
+            raise HTTPException(status_code=429, detail="Too many failed attempts. Please request a new code.")
+
+        supabase.table("email_verifications").update({"attempts": new_attempts}).eq("id", record["id"]).execute()
         raise HTTPException(status_code=400, detail="Invalid code")
 
-    if datetime.now(timezone.utc) > datetime.fromisoformat(record["expires_at"]):
-        raise HTTPException(status_code=400, detail="Code has expired")
+    completion_deadline = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+    supabase.table("email_verifications").update({
+        "used": True,
+        "expires_at": completion_deadline,
+    }).eq("id", record["id"]).execute()
 
-    supabase.table("email_verifications").update({"used": True}).eq("id", record["id"]).execute()
     return {"message": "Email verified successfully"}
 
 
@@ -92,16 +120,26 @@ class RegisterCompleteRequest(BaseModel):
     email: EmailStr
     password: str
 
+
 @router.post("/register/complete")
 def register_complete(data: RegisterCompleteRequest):
     if len(data.password) > 72:
         raise HTTPException(status_code=400, detail="Password cannot be longer than 72 characters.")
+
+    existing = supabase.table("users").select("id").eq("email", data.email).execute()
+    if existing.data:
+        raise HTTPException(status_code=400, detail="Email already registered")
 
     verified = supabase.table("email_verifications") \
         .select("*").eq("email", data.email).eq("used", True).execute()
 
     if not verified.data:
         raise HTTPException(status_code=400, detail="Email not verified")
+
+    record = verified.data[0]
+    if datetime.now(timezone.utc) > datetime.fromisoformat(record["expires_at"]):
+        supabase.table("email_verifications").delete().eq("id", record["id"]).execute()
+        raise HTTPException(status_code=400, detail="Verification session expired. Please verify your email again.")
 
     password_hash = hash_password(data.password)
 
@@ -113,6 +151,8 @@ def register_complete(data: RegisterCompleteRequest):
         "is_verified": True
     }).execute()
 
+    supabase.table("email_verifications").delete().eq("id", record["id"]).execute()
+
     token = create_access_token({
         "user_id": user.data[0]["id"],
         "email": data.email
@@ -123,6 +163,7 @@ def register_complete(data: RegisterCompleteRequest):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
 
 @router.post("/login")
 def login(data: LoginRequest):
