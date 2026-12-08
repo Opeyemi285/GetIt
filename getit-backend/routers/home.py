@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Query, Response
 from database import supabase
 from routers.auth import get_optional_user_id
 
@@ -6,6 +6,53 @@ router = APIRouter(prefix="/home", tags=["Home"])
 
 VALID_CATEGORIES = ["Grocery", "Pharmacy", "Restaurant", "Toiletries", "Electronics"]
 
+@router.get("/feed")
+def get_home_feed(
+    response: Response,
+    user_id: str | None = Depends(get_optional_user_id),
+):
+    """Errand-first home feed. Public, so guests can browse."""
+    # Same for everyone, so allow a short cache. Remove if Recommended becomes personal.
+    response.headers["Cache-Control"] = "public, max-age=60"
+
+    cols = "id, name, image_url, place_type, eta_minutes, has_catalog"
+
+    markets = supabase.table("stores").select(cols) \
+        .eq("place_type", "local_market") \
+        .order("sort_order").limit(10).execute().data or []
+
+    stores = supabase.table("stores").select(cols) \
+        .in_("place_type", ["supermarket", "pharmacy", "corner_shop", "mall", "fashion"]) \
+        .eq("is_featured", True) \
+        .order("sort_order").limit(12).execute().data or []
+
+    often = supabase.table("often_requested") \
+        .select("id, name, image_url, est_price, currency") \
+        .eq("is_active", True) \
+        .order("sort_order").limit(12).execute().data or []
+
+    rec_rows = supabase.table("products") \
+        .select("id, name, price, image_url, store_id, stores(name)") \
+        .eq("is_recommended", True).limit(10).execute().data or []
+
+    recommended = []
+    for item in rec_rows:
+        store = item.get("stores")
+        recommended.append({
+            "id": item["id"],
+            "name": item["name"],
+            "price": item["price"],
+            "image_url": item.get("image_url"),
+            "store_id": item.get("store_id"),
+            "store": store.get("name", "") if isinstance(store, dict) else "",
+        })
+
+    return {
+        "markets": markets,
+        "stores": stores,
+        "often_requested": often,
+        "recommended": recommended,
+    }
 
 @router.get("/{category}")
 def get_home_data(
