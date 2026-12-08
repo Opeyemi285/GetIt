@@ -90,8 +90,19 @@ export default function InstallPromptToast() {
             </p>
             {showIosTip ? (
               <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Tap the <span className="font-semibold">Share</span> icon below,
-                then select{" "}
+                Tap{" "}
+                <svg
+                  className="mx-0.5 inline-block h-4 w-4 align-text-bottom text-blue-500"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                  <polyline points="16 6 12 2 8 6" />
+                  <line x1="12" y1="2" x2="12" y2="15" />
+                </svg>{" "}
+                <span className="font-semibold">Share</span>, then select{" "}
                 <span className="font-semibold">Add to Home Screen</span>.
               </p>
             ) : (
