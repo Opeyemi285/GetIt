@@ -1,6 +1,53 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { api } from "./api";
 
+export type PlaceType =
+  | "supermarket" | "local_market" | "corner_shop" | "mall" | "pharmacy" | "fashion";
+
+export type Place = {
+  id: string;
+  name: string;
+  image?: string;
+  placeType?: PlaceType;
+  etaMinutes?: number;
+  hasCatalog: boolean;
+};
+
+export type OftenRequested = {
+  id: string;
+  name: string;
+  image?: string;
+  estPrice?: number;
+  currency?: string;
+};
+
+const toPlace = (s: any): Place => ({
+  id: s.id,
+  name: s.name,
+  image: s.image_url ?? undefined,
+  placeType: s.place_type ?? undefined,
+  etaMinutes: s.eta_minutes ?? undefined,
+  hasCatalog: s.has_catalog ?? true,
+});
+
+const toOften = (o: any): OftenRequested => ({
+  id: o.id,
+  name: o.name,
+  image: o.image_url ?? undefined,
+  estPrice: o.est_price != null ? Number(o.est_price) : undefined,
+  currency: o.currency,
+});
+
+export async function fetchHomeFeed() {
+  const d = await api<any>("/home/feed");
+  return {
+    markets: (d.markets ?? []).map(toPlace) as Place[],
+    stores: (d.stores ?? []).map(toPlace) as Place[],
+    oftenRequested: (d.often_requested ?? []).map(toOften) as OftenRequested[],
+    recommended: (d.recommended ?? []).map(toProduct) as Product[],
+  };
+}
+
 export type Store = {
   id: string;
   name: string;
