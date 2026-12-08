@@ -133,19 +133,19 @@ export default function Home() {
             Any mall, local market or neighbourhood shop. Your runner goes and shops for you.
           </p>
           <div
-            className="mt-6 flex items-center gap-[0.6em]"
+            className="mt-6 flex w-full items-stretch gap-[0.6em]"
             style={{ fontSize: "clamp(11px, 3.2vw, 16px)" }}
           >
             <button
               onClick={() => go("/request/new")}
-              className="inline-flex items-center gap-[0.45em] whitespace-nowrap rounded-full bg-[#2fbf71] px-[1.1em] py-[0.85em] font-bold text-white transition hover:brightness-105 active:scale-95"
+              className="inline-flex flex-auto items-center justify-center gap-[0.45em] whitespace-nowrap rounded-full bg-[#2fbf71] px-[1.1em] py-[0.85em] font-bold text-white transition hover:brightness-105 active:scale-95 sm:flex-none"
             >
               <Plus size="1.15em" strokeWidth={3} className="shrink-0" /> Start an errand
             </button>
 
             <button
               onClick={() => go("/request/new?live=1")}
-              className="inline-flex items-center gap-[0.45em] whitespace-nowrap rounded-full border-2 border-[#0f1a12] bg-white px-[1em] py-[calc(0.85em-2px)] font-bold text-[#0f1a12] transition hover:bg-black/5 active:scale-95"
+              className="inline-flex flex-auto items-center justify-center gap-[0.45em] whitespace-nowrap rounded-full border-2 border-[#0f1a12] bg-white px-[1em] py-[calc(0.85em-2px)] font-bold text-[#0f1a12] transition hover:bg-black/5 active:scale-95 sm:flex-none"
             >
               <Video size="1.15em" className="shrink-0" /> Live
               <span className="rounded-full bg-[#fde4c1] px-[0.5em] py-[0.15em] text-[0.62em] font-bold tracking-wide">
