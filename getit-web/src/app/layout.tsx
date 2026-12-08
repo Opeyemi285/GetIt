@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     "Order from any store, or send a rider to get it for you. Fast, secure delivery.",
   icons: {
     icon: "/logo.png",
+    apple: "/logo.png?v=2",
   },
   appleWebApp: {
     capable: true,
