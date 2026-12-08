@@ -122,7 +122,7 @@ export default function Home() {
         </header>
 
         {/* Hero */}
-        <section className="mt-6 rounded-3xl bg-[#fde4c1] p-6 lg:p-10">
+        <section className="mt-6 rounded-3xl bg-[#fde4c1] p-5 sm:p-6 lg:p-10">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#0f1a12]">
             <ShieldCheck size={14} className="text-[#2fbf71]" /> Verified runners
           </span>
