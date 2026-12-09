@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from database import supabase
+from datetime import datetime, timezone
 from routers.auth import get_current_user_id  # use whatever your cart router uses to require login
 
 router = APIRouter(prefix="/errands", tags=["Errands"])
@@ -155,3 +156,16 @@ def get_errand(errand_id: str, user_id: str = Depends(get_current_user_id)):
     if not rows:
         raise HTTPException(status_code=404, detail="Errand not found")
     return rows[0]
+
+@router.post("/{errand_id}/cancel")
+def cancel_errand(errand_id: str, user_id: str = Depends(get_current_user_id)):
+    rows = (
+        supabase.table("errands")
+        .update({"status": "cancelled", "cancelled_at": datetime.now(timezone.utc).isoformat()})
+        .eq("id", errand_id).eq("user_id", user_id)
+        .in_("status", ["awaiting_payment", "searching"])
+        .execute().data
+    )
+    if not rows:
+        raise HTTPException(status_code=409, detail="This errand can no longer be cancelled")
+    return {"id": errand_id, "status": "cancelled"}
