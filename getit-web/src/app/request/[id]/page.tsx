@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ShieldCheck, User, X } from "lucide-react";
 import { ApiError } from "@/lib/api";
@@ -13,7 +13,6 @@ import {
   type Errand,
 } from "@/lib/errands";
 import { AUTH_ENTRY, setNext } from "@/lib/session";
-
 
 const POLL_MS = 4000;
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
@@ -46,7 +45,7 @@ function Radar() {
   );
 }
 
-export default function ErrandStatusPage() {
+function ErrandStatus() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [errand, setErrand] = useState<Errand | null>(null);
@@ -209,5 +208,13 @@ export default function ErrandStatusPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ErrandStatusPage() {
+  return (
+    <Suspense fallback={null}>
+      <ErrandStatus />
+    </Suspense>
   );
 }
