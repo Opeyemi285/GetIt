@@ -169,3 +169,17 @@ def cancel_errand(errand_id: str, user_id: str = Depends(get_current_user_id)):
     if not rows:
         raise HTTPException(status_code=409, detail="This errand can no longer be cancelled")
     return {"id": errand_id, "status": "cancelled"}
+
+@router.post("/{errand_id}/dev-pay")
+def dev_pay(errand_id: str, user_id: str = Depends(get_current_user_id)):
+    if os.getenv("ALLOW_DEV_PAY") != "1":
+        raise HTTPException(status_code=404, detail="Not found")
+    rows = (
+        supabase.table("errands")
+        .update({"status": "searching", "paid_at": datetime.now(timezone.utc).isoformat()})
+        .eq("id", errand_id).eq("user_id", user_id).eq("status", "awaiting_payment")
+        .execute().data
+    )
+    if not rows:
+        raise HTTPException(status_code=409, detail="Already paid or not found")
+    return {"id": errand_id, "status": "searching"}

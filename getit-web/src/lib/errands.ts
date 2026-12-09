@@ -63,3 +63,30 @@ export async function createErrand(input: CreateErrandInput) {
     body: JSON.stringify(input),
   });
 }
+export type ErrandStatus =
+  | "awaiting_payment" | "searching" | "runner_assigned" | "shopping"
+  | "on_the_way" | "delivered" | "cancelled" | "refunded";
+
+export type Errand = {
+  id: string;
+  status: ErrandStatus;
+  place_id: string | null;
+  place_name: string;
+  shop_mode: ShopMode;
+  amount_held: number;
+  delivery_label: string | null;
+  delivery_address: string;
+  runner_id: string | null;
+  errand_items: { id: string; name: string; quantity: number }[];
+};
+
+export async function fetchErrand(id: string) {
+  const d = await api<Errand>(`/errands/${encodeURIComponent(id)}`);
+  return { ...d, amount_held: Number(d.amount_held) };
+}
+
+export const cancelErrand = (id: string) =>
+  api<{ id: string; status: string }>(`/errands/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+
+export const devPayErrand = (id: string) =>
+  api<{ id: string; status: string }>(`/errands/${encodeURIComponent(id)}/dev-pay`, { method: "POST" });
