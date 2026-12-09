@@ -102,7 +102,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#fafaf9]">
+    <div className="min-h-dvh bg-[#fafaf9] text-[#0f1a12]">
       <main className="mx-auto w-full max-w-7xl px-5 pb-44 pt-8 lg:px-10 lg:pt-12">
         {/* Header */}
         <header className="flex items-center justify-between">

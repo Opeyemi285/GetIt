@@ -226,7 +226,7 @@ function NewErrandForm() {
   const summaryProps = { fee, total, canSubmit, submitting, hint, error, onSubmit: submit };
 
   return (
-    <div className="min-h-dvh bg-white lg:bg-[#fafaf9]">
+    <div className="min-h-dvh bg-[#fafaf9] text-[#0f1a12]">
       <div className="mx-auto w-full max-w-5xl px-5 pb-48 pt-6 lg:px-10 lg:pb-16 lg:pt-10">
         <header className="relative flex items-center justify-center">
           <button
