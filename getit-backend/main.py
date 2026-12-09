@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import auth, home, store, orders, cart, messages
+from routers import auth, home, store, orders, cart, messages, errands
 
 app = FastAPI(title="GetIt API")
 
@@ -18,6 +18,7 @@ app.include_router(store.router)
 app.include_router(orders.router)
 app.include_router(cart.router)
 app.include_router(messages.router)
+app.include_router(errands.router)
 
 @app.get("/")
 def root():
