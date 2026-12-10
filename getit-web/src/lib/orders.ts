@@ -76,6 +76,7 @@ export type OrderItem = {
 
 export type Order = {
   id: string;
+  kind?: "order" | "errand";
   storeName: string;
   storeLogo?: string;
   date: string;
@@ -86,10 +87,30 @@ export type Order = {
   runner?: { name: string; photo?: string; rating?: number; reviews?: number };
 };
 
+const ERRAND_STATUS: Record<string, string> = {
+  awaiting_payment: "Awaiting payment",
+  searching: "Finding runner",
+  runner_assigned: "In Progress",
+  shopping: "In Progress",
+  on_the_way: "In Progress",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+};
+
 export async function fetchOrders(): Promise<Order[]> {
-  const rows = await api<any[]>("/orders");
-  return rows.map((o) => ({
+  const [rows, errandRows] = await Promise.all([
+    api<any[]>("/orders"),
+    // a failing errands call should not hide normal orders (but a 401 still logs out)
+    api<any[]>("/errands").catch((e) => {
+      if (e instanceof ApiError && e.status === 401) throw e;
+      return [] as any[];
+    }),
+  ]);
+
+  const orders: Order[] = rows.map((o) => ({
     id: o.id,
+    kind: "order",
     storeName: o.storeName || "Store",
     storeLogo: o.storeLogo || undefined,
     date: o.date,
@@ -114,4 +135,20 @@ export async function fetchOrders(): Promise<Order[]> {
         }
       : undefined,
   }));
+
+  const errands: Order[] = errandRows.map((e) => ({
+    id: e.id,
+    kind: "errand",
+    storeName: e.place_name,
+    date: e.created_at,
+    status: ERRAND_STATUS[e.status] ?? e.status,
+    total: Number(e.amount_held ?? 0),
+    items: (e.errand_items ?? []).map(
+      (i: any): OrderItem => ({ id: i.id, name: i.name, qty: i.quantity, price: 0 })
+    ),
+  }));
+
+  return [...orders, ...errands].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
 }

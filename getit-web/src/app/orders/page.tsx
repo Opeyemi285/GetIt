@@ -22,8 +22,8 @@ function formatDate(iso: string) {
 
 function statusClass(status: string) {
   const s = status.toLowerCase();
-  if (s === "in progress" || s === "delivered") return "text-[#34c473]";
-  if (s.startsWith("cancel")) return "text-red-500";
+  if (s === "in progress" || s === "delivered" || s === "finding runner") return "text-[#34c473]";
+  if (s === "awaiting payment") return "text-[#f59e0b]";
   return "text-[#0f1a12]/50";
 }
 
@@ -230,7 +230,8 @@ export default function OrdersPage() {
 
   const selected = orders.find((o) => o.id === selectedId) ?? null;
   // the floating button opens the order in progress, or the latest one if nothing is in progress
-  const current = orders.find(isInProgress) ?? orders[0] ?? null;
+  const catalog = orders.filter((o) => o.kind !== "errand");
+  const current = catalog.find(isInProgress) ?? catalog[0] ?? null;
 
   function goBack() {
     if (window.history.length > 1) router.back();
@@ -321,14 +322,17 @@ export default function OrdersPage() {
             {shown.map((o) => (
               <li key={o.id}>
                 <button
-                  onClick={() => setSelectedId(o.id)}
+                  onClick={() => o.kind === "errand" ? router.push(`/request/${o.id}`) : setSelectedId(o.id)}
                   className="flex w-full flex-col gap-4 rounded-2xl bg-[#f5f5f4] p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <div className="flex items-center gap-4">
                     <StoreLogo order={o} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-lg font-bold text-[#0f1a12]">{o.storeName}</p>
-                      <p className="text-[#0f1a12]/50">{formatDate(o.date)}</p>
+                      <p className="text-[#0f1a12]/50">
+                        {formatDate(o.date)}
+                        {o.kind === "errand" ? " · Errand" : ""}
+                      </p>
                     </div>
                     <span className={`shrink-0 self-start font-medium ${statusClass(o.status)}`}>
                       {o.status}

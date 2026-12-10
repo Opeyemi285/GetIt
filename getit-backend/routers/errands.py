@@ -82,6 +82,17 @@ def get_fees():
         "currency": CURRENCY,
     }
 
+@router.get("")
+def list_errands(user_id: str = Depends(get_current_user_id)):
+    return (
+        supabase.table("errands")
+        .select("id, place_name, shop_mode, status, amount_held, created_at, errand_items(id, name, quantity)")
+        .eq("user_id", user_id)
+        .order("created_at", desc=True)
+        .limit(50)
+        .execute().data or []
+    )
+
 
 @router.post("", status_code=201)
 def create_errand(body: ErrandIn, user_id: str = Depends(get_current_user_id)):
