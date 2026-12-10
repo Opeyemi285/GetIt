@@ -20,7 +20,7 @@ const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 function Row({ label, value, bold }: { label: string; value: ReactNode; bold?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-4 py-1.5 text-sm">
-      <span className="text-[#0f1a12]/60">{label}</span>
+      <span className="shrink-0 whitespace-nowrap text-[#0f1a12]/60">{label}</span>
       <span className={`text-right ${bold ? "font-extrabold" : "font-medium"}`}>{value}</span>
     </div>
   );
