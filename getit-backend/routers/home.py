@@ -163,3 +163,12 @@ def search_products(
         "products": products,
         "stores": stores_result.data or [],
     }
+
+@router.get("/sitemap/stores")
+def sitemap_stores():
+    rows = (
+        supabase.table("stores").select("id")
+        .eq("has_catalog", True)   # markets without a store page are skipped
+        .limit(5000).execute().data or []
+    )
+    return [r["id"] for r in rows]
