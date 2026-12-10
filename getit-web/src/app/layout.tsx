@@ -9,6 +9,7 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://getit.com.ng"),
   title: "GetIt",
   description:
     "Order from any store, or send a rider to get it for you. Fast, secure delivery.",

@@ -105,13 +105,13 @@ function ErrandStatus() {
         setBusy(true);
         setError("");
         try {
-        await devPayErrand(id);
-        await load();
+            await devPayErrand(id);
+            await load();
         } catch (e) {
-        console.error("dev-pay failed", e);
-        setError(e instanceof ApiError ? `Dev pay failed (${e.status})` : "Dev pay failed");
+            console.error("dev-pay failed", e);
+            setError(e instanceof ApiError ? `Dev pay failed (${e.status})` : "Dev pay failed");
         } finally {
-        setBusy(false);
+            setBusy(false);
         }
     }
 
