@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
-
-export const dynamic = "force-dynamic";
+import { connection } from "next/server";
 
 const SITE = "https://getit.com.ng";
-const API = process.env.NEXT_PUBLIC_API_URL; // use the same variable name as in lib/api.ts
+const API = process.env.NEXT_PUBLIC_API_URL;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
+
   const pages: MetadataRoute.Sitemap = [
     { url: `${SITE}/home`, changeFrequency: "daily", priority: 1 },
   ];
