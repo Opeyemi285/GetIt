@@ -211,7 +211,7 @@ function NewErrandForm() {
         delivery_address: address.text,
         items: items.map((i) => ({ name: i.name, note: i.note ?? null, quantity: i.quantity })),
       });
-      router.push(`/request/${res.id}`);
+      router.replace(`/request/${res.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         setNext("/request/new");

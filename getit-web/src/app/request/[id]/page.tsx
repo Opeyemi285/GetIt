@@ -89,7 +89,8 @@ function ErrandStatus() {
     setError("");
     try {
       await cancelErrand(id);
-      router.replace("/");
+      await load();
+      setBusy(false);
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 409
@@ -113,6 +114,10 @@ function ErrandStatus() {
         } finally {
             setBusy(false);
         }
+    }
+    function goBack() {
+      if (window.history.length > 1) router.back();
+      else router.replace("/home");
     }
 
   if (missing) {
@@ -151,7 +156,7 @@ function ErrandStatus() {
       <div className="mx-auto w-full max-w-md px-5 pb-40 pt-6">
         <header className="relative flex items-center justify-center">
           <button
-            onClick={() => router.push("/")}
+            onClick={goBack}
             aria-label="Close"
             className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/5"
           >
