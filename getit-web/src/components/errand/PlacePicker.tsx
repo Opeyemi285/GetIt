@@ -38,6 +38,19 @@ function PlaceIcon({ type }: { type?: string }) {
   }
 }
 
+function PlaceSkeleton() {
+  return (
+    <div className="flex w-full items-center gap-3 rounded-2xl border-2 border-black/5 bg-white p-3">
+      <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-black/5" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="h-4 w-2/5 animate-pulse rounded bg-black/5" />
+        <div className="h-3 w-3/5 animate-pulse rounded bg-black/5" />
+      </div>
+      <div className="h-6 w-6 shrink-0 animate-pulse rounded-full bg-black/5" />
+    </div>
+  );
+}
+
 function PlaceCard({
   place,
   selected,
@@ -105,6 +118,8 @@ export default function PlacePicker({
     setSelected(current ?? null);
     setAdding(false);
     setCustom("");
+    setResults([]);
+    setLoading(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -193,7 +208,12 @@ export default function PlacePicker({
             {FILTERS.map((f) => (
               <button
                 key={f.label}
-                onClick={() => setType(f.type)}
+                onClick={() => {
+                  if (f.type === type) return;
+                  setResults([]);
+                  setLoading(true);
+                  setType(f.type);
+                }}
                 className={`shrink-0 rounded-full px-4 py-2 text-sm transition ${
                   type === f.type
                     ? "bg-[#4bd381] font-semibold text-[#0f1a12]"
@@ -214,14 +234,22 @@ export default function PlacePicker({
               <PlaceCard place={selected} selected onSelect={() => {}} />
             )}
 
-            {results.map((p) => (
-              <PlaceCard
-                key={p.id}
-                place={p}
-                selected={!!selected?.id && selected.id === p.id}
-                onSelect={() => setSelected(p)}
-              />
-            ))}
+            {loading && results.length === 0 ? (
+              <div role="status" aria-label="Loading places" className="space-y-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <PlaceSkeleton key={i} />
+                ))}
+              </div>
+            ) : (
+              results.map((p) => (
+                <PlaceCard
+                  key={p.id}
+                  place={p}
+                  selected={!!selected?.id && selected.id === p.id}
+                  onSelect={() => setSelected(p)}
+                />
+              ))
+            )}
 
             {!loading && results.length === 0 && (
               <p className="py-2 text-sm text-[#0f1a12]/50">
