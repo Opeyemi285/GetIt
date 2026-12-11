@@ -78,6 +78,8 @@ export type Errand = {
   delivery_address: string;
   runner_id: string | null;
   errand_items: { id: string; name: string; quantity: number }[];
+  paid_at: string | null;
+  created_at: string;
 };
 
 export async function fetchErrand(id: string) {

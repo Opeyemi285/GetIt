@@ -15,6 +15,8 @@ import {
 import { AUTH_ENTRY, setNext } from "@/lib/session";
 
 const POLL_MS = 4000;
+const SLOW_AFTER_MIN = 2;
+const GIVE_UP_AFTER_MIN = 10;
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
 function Row({ label, value, bold }: { label: string; value: ReactNode; bold?: boolean }) {
@@ -53,6 +55,11 @@ function ErrandStatus() {
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -150,6 +157,9 @@ function ErrandStatus() {
 
   const unpaid = errand.status === "awaiting_payment";
   const count = errand.errand_items.length;
+  const waitedMin = errand.paid_at ? (now - new Date(errand.paid_at).getTime()) / 60000 : 0;
+  const slow = !unpaid && waitedMin >= SLOW_AFTER_MIN;
+  const noRunner = !unpaid && waitedMin >= GIVE_UP_AFTER_MIN;
 
   return (
     <div className="min-h-dvh bg-white text-[#0f1a12]">
@@ -185,9 +195,17 @@ function ErrandStatus() {
           <div className="mt-8 text-center">
             <Radar />
             <h2 className="mt-8 text-2xl font-extrabold leading-tight">
-              Finding a verified runner near {errand.place_name}
+              {noRunner
+                ? "No runner available right now"
+                : `Finding a verified runner near ${errand.place_name}`}
             </h2>
-            <p className="mt-2 text-sm text-[#0f1a12]/60">This usually takes under 2 minutes.</p>
+            <p className="mt-2 text-sm text-[#0f1a12]/60">
+              {noRunner
+                ? "You can keep waiting, since we will notify you if one accepts, or cancel this errand."
+                : slow
+                ? "This is taking longer than usual. Hang tight."
+                : "This usually takes under 2 minutes."}
+            </p>
           </div>
         )}
 
