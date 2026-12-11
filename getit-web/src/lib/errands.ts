@@ -30,8 +30,10 @@ const toPlace = (p: any): ErrandPlace => ({
   etaMinutes: p.eta_minutes ?? undefined,
 });
 
-export async function searchPlaces(q: string) {
-  const d = await api<any[]>(`/errands/places?q=${encodeURIComponent(q)}`);
+export async function searchPlaces(q: string, type?: string) {
+  const qs = new URLSearchParams({ q });
+  if (type) qs.set("type", type);
+  const d = await api<any[]>(`/errands/places?${qs}`);
   return d.map(toPlace);
 }
 

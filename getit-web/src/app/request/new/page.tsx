@@ -456,6 +456,7 @@ function NewErrandForm() {
 
       <PlacePicker
         open={pickerOpen}
+        current={place}
         onClose={() => setPickerOpen(false)}
         onPick={(p) => {
           setPlace(p);
