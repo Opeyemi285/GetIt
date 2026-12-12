@@ -383,7 +383,7 @@ export default function Home() {
 
       {/* Mobile sticky CTA bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 flex gap-3 border-t border-black/5 bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden">
-        <a href={`${APP}/register`} className={`${btnGreen} flex-1`}>I&apos;m a customer</a>
+        <a href={`${APP}`} className={`${btnGreen} flex-1`}>I&apos;m a customer</a>
         <a href={RUNNER} className={`${btnDark} flex-1`}>I&apos;m a runner</a>
       </div>
     </div>
