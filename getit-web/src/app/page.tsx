@@ -18,10 +18,6 @@ export default function Splash() {
       <div className="splash-logo">
         <Image src="/logo.png" alt="GetIt" width={240} height={240} priority />
       </div>
-
-      <Link href="/home" className="splash-btn">
-        Get Started
-      </Link>
     </main>
   );
 }
