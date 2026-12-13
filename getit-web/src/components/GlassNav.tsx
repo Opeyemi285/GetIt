@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ChatSquareDotsOutlineIcon, HomeAngle2OutlineIcon, UserRoundedOutlineIcon, BillListOutlineIcon } from "@solar-icons/react";
 import { usePathname, useRouter } from "next/navigation";
 import PngIcon from "@/components/PngIcon";
 import { AUTH_ENTRY, isLoggedIn, setNext } from "@/lib/session";
 
 const tabs = [
-  { href: "/home", label: "Home", icon: "/tab-icons/home.png", protected: false },
-  { href: "/orders", label: "Orders", icon: "/tab-icons/orders.png", protected: true },
-  { href: "/messages", label: "Message", icon: "/tab-icons/message.png", protected: true },
-  { href: "/profile", label: "Profile", icon: "/tab-icons/profile.png", protected: true },
+  { href: "/home", label: "Home", icon: HomeAngle2OutlineIcon, protected: false },
+  { href: "/orders", label: "Orders", icon: BillListOutlineIcon, protected: true },
+  { href: "/messages", label: "Message", icon: ChatSquareDotsOutlineIcon, protected: true },
+  { href: "/profile", label: "Profile", icon: UserRoundedOutlineIcon, protected: true },
 ];
 
 const ACTIVE = "#1a9a52";
@@ -121,6 +122,8 @@ export default function GlassNav({ unreadMessages = false }: { unreadMessages?: 
         {tabs.map((t, i) => {
           const active = pathname.startsWith(t.href);
           const color = i === highlight ? ACTIVE : INACTIVE;
+          const Icon = t.icon;
+
           return (
             <li key={t.href} className="relative z-10 flex-1">
               <Link
@@ -143,7 +146,11 @@ export default function GlassNav({ unreadMessages = false }: { unreadMessages?: 
                 className="relative flex flex-col items-center gap-0.5 rounded-[20px] py-[5px] text-[10px] transition-colors hover:bg-[#f3f0ea]/40"
                 style={{ color }}
               >
-                <PngIcon src={t.icon} size={20} color={color} />
+                {typeof Icon === "string" ? (
+                    <PngIcon src={Icon} size={20} color={color} />
+                  ) : (
+                    <Icon size={20} color={color} />
+                )}
                 {t.label}
                 {t.label === "Message" && unreadMessages && (
                   <span className="absolute right-[30%] top-1 h-2 w-2 rounded-full bg-red-500" />

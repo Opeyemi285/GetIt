@@ -112,7 +112,7 @@ export default function Home() {
             aria-label="Cart"
             className="relative flex h-12 w-12 items-center justify-center rounded-full transition hover:bg-black/5"
           >
-            <img src="/shopping-cart.png" width={28} height={28} alt="Cart icon" />
+            <ShoppingCart color="#000" strokeWidth={2.75} />
             {cartCount > 0 && (
               <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#4bd381] px-1 text-xs font-bold text-[#0f1a12]">
                 {cartCount}
