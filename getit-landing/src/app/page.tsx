@@ -30,9 +30,9 @@ const places = [
 ];
 
 const steps = [
-  { icon: FileText, n: "01", title: "Tell us what you need", body: "Type your list or pick a store, mall or market. Set a budget if you like." },
-  { icon: PersonRunning, n: "02", title: "A verified runner goes", body: "The nearest runner takes your errand and does the shopping for you." },
-  { icon: ShoppingBag, n: "03", title: "Delivered, or shop live", body: "Get it at your door, or upgrade to Live and shop over a video call." },
+  { icon: FileText, bg: "bg-[#4bd381]", n: "01", title: "Tell us what you need", body: "Type your list or pick a store, mall or market. Set a budget if you like." },
+  { icon: PersonRunning, bg: "bg-[#d9f6e5]", n: "02", title: "A verified runner goes", body: "The nearest runner takes your errand and does the shopping for you." },
+  { icon: ShoppingBag, bg: "bg-[#4bd381]", n: "03", title: "Delivered, or shop live", body: "Get it at your door, or upgrade to Live and shop over a video call." },
 ];
 
 const kinds = ["Local markets", "Malls", "Supermarkets", "Pharmacies", "Gadgets", "Fashion", "Household items", "Groceries"];
@@ -234,10 +234,10 @@ export default function Home() {
         <section id="how" className={`${wrap} mt-16 md:mt-24`}>
           <SectionHead tag="HOW IT WORKS" title="From your list to your door" sub="Three simple steps. No running around." />
           <ol className="mt-10 grid gap-5 text-left md:grid-cols-3">
-            {steps.map(({ icon: Icon, n, title, body }) => (
+            {steps.map(({ icon: Icon, bg, n, title, body }) => (
               <li key={n} className="rounded-2xl p-6 ring-1 ring-black/10">
                 <div className="flex items-start justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fbe3c0]">
+                  <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${bg}`}>
                     <Icon size={20} />
                   </span>
                   <span className="text-3xl font-extrabold text-black/10">{n}</span>
