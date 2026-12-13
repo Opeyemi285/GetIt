@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import {
   FileText,
-  PersonStanding,
+  PersonRunning,
   ShieldCheck,
   ShoppingBag,
   Tag as TagIcon,
@@ -31,7 +31,7 @@ const places = [
 
 const steps = [
   { icon: FileText, n: "01", title: "Tell us what you need", body: "Type your list or pick a store, mall or market. Set a budget if you like." },
-  { icon: PersonStanding, n: "02", title: "A verified runner goes", body: "The nearest runner takes your errand and does the shopping for you." },
+  { icon: PersonRunning, n: "02", title: "A verified runner goes", body: "The nearest runner takes your errand and does the shopping for you." },
   { icon: ShoppingBag, n: "03", title: "Delivered, or shop live", body: "Get it at your door, or upgrade to Live and shop over a video call." },
 ];
 
