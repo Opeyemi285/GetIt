@@ -30,9 +30,9 @@ const places = [
 ];
 
 const steps = [
-  { icon: FileText, bg: "bg-[#4bd381]", n: "01", title: "Tell us what you need", body: "Type your list or pick a store, mall or market. Set a budget if you like." },
+  { icon: FileText, bg: "bg-[#fbe3c0]", n: "01", title: "Tell us what you need", body: "Type your list or pick a store, mall or market. Set a budget if you like." },
   { icon: PersonRunning, bg: "bg-[#d9f6e5]", n: "02", title: "A verified runner goes", body: "The nearest runner takes your errand and does the shopping for you." },
-  { icon: ShoppingBag, bg: "bg-[#4bd381]", n: "03", title: "Delivered, or shop live", body: "Get it at your door, or upgrade to Live and shop over a video call." },
+  { icon: ShoppingBag, bg: "bg-[#fbe3c0]", n: "03", title: "Delivered, or shop live", body: "Get it at your door, or upgrade to Live and shop over a video call." },
 ];
 
 const kinds = ["Local markets", "Malls", "Supermarkets", "Pharmacies", "Gadgets", "Fashion", "Household items", "Groceries"];
