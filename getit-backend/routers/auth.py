@@ -201,25 +201,14 @@ def login(data: LoginRequest, request: Request):
     check_limit(f"login:email:{data.email}", 8, 900)
     check_limit(f"login:ip:{ip}", 60, 900)
 
-    def failed():
+    rows = supabase.table("users").select("*").eq("email", data.email).execute().data
+    user = rows[0] if rows else None
+    ok = verify_password(data.password, user["password_hash"] if user else DUMMY_HASH)
+
+    if not user or not ok or user.get("role", "buyer") != "buyer":
         record_hit(f"login:email:{data.email}")
         record_hit(f"login:ip:{ip}")
-
-    result = supabase.table("users").select("*").eq("email", data.email).execute()
-
-    if not result.data:
-        failed()
-        raise HTTPException(status_code=404, detail="No account found with this email address.")
-
-    user = result.data[0]
-
-    if user.get("role", "buyer") != "buyer":
-        failed()
-        raise HTTPException(status_code=404, detail="No account found with this email address.")
-
-    if not verify_password(data.password, user["password_hash"]):
-        failed()
-        raise HTTPException(status_code=401, detail="Incorrect password. Please try again.")
+        raise HTTPException(status_code=401, detail="Invalid email or password")
 
     token = create_access_token({
         "user_id": user["id"],
@@ -227,7 +216,6 @@ def login(data: LoginRequest, request: Request):
         "role": "buyer"
     })
     return {"access_token": token, "token_type": "bearer"}
-
 
 @router.get("/profile")
 def get_profile(user_id: str = Depends(get_current_user_id)):

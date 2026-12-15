@@ -87,16 +87,21 @@ export type Order = {
   runner?: { name: string; photo?: string; rating?: number; reviews?: number };
 };
 
-const ERRAND_STATUS: Record<string, string> = {
+const STATUS_LABELS: Record<string, string> = {
   awaiting_payment: "Awaiting payment",
+  in_progress: "In Progress",
   searching: "Finding runner",
-  runner_assigned: "In Progress",
-  shopping: "In Progress",
-  on_the_way: "In Progress",
+  runner_assigned: "Runner assigned",
+  shopping: "Shopping",
+  on_the_way: "On the way",
   delivered: "Delivered",
   cancelled: "Cancelled",
   refunded: "Refunded",
 };
+
+const statusLabel = (s: string) =>
+  STATUS_LABELS[s] ??
+  (s.includes("_") ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ") : s);
 
 export async function fetchOrders(): Promise<Order[]> {
   const [rows, errandRows] = await Promise.all([
@@ -114,7 +119,7 @@ export async function fetchOrders(): Promise<Order[]> {
     storeName: o.storeName || "Store",
     storeLogo: o.storeLogo || undefined,
     date: o.date,
-    status: o.status,
+    status:STATUS_LABELS[o.status] ?? o.status,
     total: Number(o.total ?? 0),
     items: (o.items ?? []).map(
       (i: any): OrderItem => ({
@@ -141,7 +146,7 @@ export async function fetchOrders(): Promise<Order[]> {
     kind: "errand",
     storeName: e.place_name,
     date: e.created_at,
-    status: ERRAND_STATUS[e.status] ?? e.status,
+    status: STATUS_LABELS[e.status] ?? e.status,
     total: Number(e.amount_held ?? 0),
     items: (e.errand_items ?? []).map(
       (i: any): OrderItem => ({ id: i.id, name: i.name, qty: i.quantity, price: 0 })

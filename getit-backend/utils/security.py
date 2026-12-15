@@ -7,6 +7,7 @@ import string
 from datetime import datetime, timedelta, timezone
 from jose import jwt
 
+DUMMY_HASH = bcrypt.hashpw(b"not-a-real-password", bcrypt.gensalt()).decode("utf-8")
 JWT_SECRET = os.getenv("JWT_SECRET")
 
 

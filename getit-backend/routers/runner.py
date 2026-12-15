@@ -11,7 +11,7 @@ from routers.auth import (
     require_role,
 )
 from utils.phone import normalize_ng
-from utils.security import create_access_token, verify_password
+from utils.security import create_access_token, verify_password, DUMMY_HASH
 
 router = APIRouter(prefix="/runner", tags=["Runner"])
 require_runner = require_role("runner")
@@ -44,13 +44,13 @@ def runner_login(data: LoginRequest, request: Request):
     check_limit(f"rlogin:email:{data.email}", 8, 900)
     check_limit(f"rlogin:ip:{ip}", 60, 900)
 
-    invalid = HTTPException(status_code=401, detail="Invalid email or password")
     rows = supabase.table("users").select("*").eq("email", data.email).execute().data
     user = rows[0] if rows else None
-    if not user or user.get("role") != "runner" or not verify_password(data.password, user["password_hash"]):
+    ok = verify_password(data.password, user["password_hash"] if user else DUMMY_HASH)
+    if not user or not ok or user.get("role") != "runner":
         record_hit(f"rlogin:email:{data.email}")
         record_hit(f"rlogin:ip:{ip}")
-        raise invalid
+        raise HTTPException(status_code=401, detail="Invalid email or password")
     token = create_access_token({"user_id": user["id"], "email": user["email"], "role": "runner"})
     return {"access_token": token, "token_type": "bearer"}
 

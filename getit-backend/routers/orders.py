@@ -1,3 +1,6 @@
+import os
+from datetime import datetime, timezone
+from typing import List, Literal, Optional
 from decimal import Decimal
 from typing import List, Optional
 
@@ -20,6 +23,7 @@ class OrderItemIn(BaseModel):
 
 
 class OrderCreate(BaseModel):
+    payment_method: Optional[Literal["card", "cash"]] = None
     store_id: str
     items: List[OrderItemIn] = Field(min_length=1, max_length=50)
     delivery_address: Optional[str] = Field(default=None, max_length=300)
@@ -67,8 +71,11 @@ def create_order(order: OrderCreate, user_id: str = Depends(get_current_user_id)
     new_order = supabase.table("orders").insert({
         "user_id": user_id,
         "store_id": store_id,
-        "status": "In Progress",
+        "status": "awaiting_payment",
         "total": float(total),
+        "delivery_address": (order.delivery_address or "").strip() or None,
+        "delivery_notes": (order.delivery_notes or "").strip() or None,
+        "payment_method": order.payment_method,
     }).execute().data[0]
 
     try:
@@ -79,7 +86,7 @@ def create_order(order: OrderCreate, user_id: str = Depends(get_current_user_id)
         supabase.table("orders").delete().eq("id", new_order["id"]).execute()
         raise HTTPException(status_code=500, detail="Could not save your order")
 
-    return {"id": new_order["id"], "status": "In Progress", "total": float(total)}
+    return {"id": new_order["id"], "status": "awaiting_payment", "total": float(total)}
 
 @router.get("")
 def get_orders(user_id: str = Depends(get_current_user_id)):
@@ -113,3 +120,36 @@ def get_orders(user_id: str = Depends(get_current_user_id)):
         })
 
     return orders
+
+@router.post("/{order_id}/cancel")
+def cancel_order(order_id: str, user_id: str = Depends(get_current_user_id)):
+    try:
+        rows = (
+            supabase.table("orders")
+            .update({"status": "cancelled", "cancelled_at": datetime.now(timezone.utc).isoformat()})
+            .eq("id", order_id).eq("user_id", user_id).eq("status", "awaiting_payment")
+            .execute().data
+        )
+    except Exception:
+        rows = []
+    if not rows:
+        raise HTTPException(status_code=409, detail="This order can no longer be cancelled")
+    return {"id": order_id, "status": "cancelled"}
+
+
+@router.post("/{order_id}/dev-pay")
+def dev_pay_order(order_id: str, user_id: str = Depends(get_current_user_id)):
+    if os.getenv("ALLOW_DEV_PAY") != "1":
+        raise HTTPException(status_code=404, detail="Not found")
+    try:
+        rows = (
+            supabase.table("orders")
+            .update({"status": "in_progress", "paid_at": datetime.now(timezone.utc).isoformat()})
+            .eq("id", order_id).eq("user_id", user_id).eq("status", "awaiting_payment")
+            .execute().data
+        )
+    except Exception:
+        rows = []
+    if not rows:
+        raise HTTPException(status_code=409, detail="Already paid or not found")
+    return {"id": order_id, "status": "in_progress"}

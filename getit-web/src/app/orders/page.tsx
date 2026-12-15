@@ -20,10 +20,13 @@ function formatDate(iso: string) {
     : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 }
 
+const GREEN = ["in progress", "delivered", "finding runner", "runner assigned", "shopping", "on the way"];
+
 function statusClass(status: string) {
   const s = status.toLowerCase();
-  if (s === "in progress" || s === "delivered" || s === "finding runner") return "text-[#34c473]";
+  if (GREEN.includes(s)) return "text-[#34c473]";
   if (s === "awaiting payment") return "text-[#f59e0b]";
+  if (s.startsWith("cancel")) return "text-red-500";
   return "text-[#0f1a12]/50";
 }
 

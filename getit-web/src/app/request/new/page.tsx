@@ -16,10 +16,10 @@ import {
   type ShopMode,
 } from "@/lib/errands";
 import { AUTH_ENTRY, isLoggedIn, setNext } from "@/lib/session";
+import { fetchAddresses } from "@/lib/addresses";
 
 const BUDGET_CHIPS = [10000, 20000, 30000, 50000];
 const MAX_BUDGET = 500000;
-const ADDRESS_KEY = "getit_errand_address";
 
 type Item = { id: string; name: string; note?: string; quantity: number };
 
@@ -146,21 +146,15 @@ function NewErrandForm() {
     fetchFees().then(setFees).catch(() => {});
   }, []);
 
-  // remember the last delivery address on this device
+  // start with the saved default address, if there is one
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(ADDRESS_KEY);
-      if (raw) setAddress(JSON.parse(raw));
-    } catch {}
+    fetchAddresses()
+      .then((list) => {
+        const a = list.find((x) => x.is_default) ?? list[0];
+        if (a) setAddress({ id: a.id, label: a.label, text: a.address });
+      })
+      .catch(() => {});
   }, []);
-
-  function saveAddress(a: Address) {
-    setAddress(a);
-    try {
-      localStorage.setItem(ADDRESS_KEY, JSON.stringify(a));
-    } catch {}
-    setAddressOpen(false);
-  }
 
   // "Plantain, 1 bunch ripe" becomes name "Plantain" with a note
   function addItem() {
@@ -465,9 +459,13 @@ function NewErrandForm() {
       />
       <AddressSheet
         open={addressOpen}
-        initial={address}
+        selectedId={address?.id}
         onClose={() => setAddressOpen(false)}
-        onSave={saveAddress}
+        onSelect={(a) => {
+          setAddress(a);
+          setAddressOpen(false);
+        }}
+        onDeleted={(id) => setAddress((a) => (a?.id === id ? null : a))}
       />
     </div>
   );
