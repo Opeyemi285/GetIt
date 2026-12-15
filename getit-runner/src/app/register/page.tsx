@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthShell from "@/components/auth/AuthShell";
-import SocialButtons from "@/components/auth/SocialButtons";
+import DesktopGate from "@/components/DesktopGate";
 import OtpInput from "@/components/auth/OtpInput";
 import { ErrorText, Field, PrimaryButton } from "@/components/auth/ui";
 import { registerStart, registerVerify, registerComplete } from "@/lib/auth";
@@ -17,12 +17,13 @@ function maskEmail(email: string) {
   return `${name.slice(0, 2)}***@${domain}`;
 }
 
-export default function Register() {
+function Register() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("name");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [agree, setAgree] = useState(false);
   const [code, setCode] = useState<string[]>(Array(6).fill(""));
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -34,7 +35,7 @@ export default function Register() {
     setError("");
     setInfo("");
     const i = ORDER.indexOf(step);
-    if (i === 0) router.push("/onboarding");
+    if (i === 0) router.push("/login");
     else setStep(ORDER[i - 1]);
   }
 
@@ -61,9 +62,12 @@ export default function Register() {
         if (!lastName.trim()) return setError("Please enter your last name.");
         setStep("email");
       } else if (step === "email") {
-        if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Enter a valid email address.");
+        const clean = email.trim().toLowerCase();
+        if (!/^\S+@\S+\.\S+$/.test(clean)) return setError("Enter a valid email address.");
+        if (!agree) return setError("Please agree to the Terms to continue.");
         setLoading(true);
-        await registerStart({ firstName, lastName, email });
+        setEmail(clean);
+        await registerStart({ firstName, lastName, email: clean });
         setStep("code");
       } else if (step === "code") {
         if (code.join("").length < 6) return setError("Enter the 6-digit code.");
@@ -75,10 +79,15 @@ export default function Register() {
         if (password !== confirm) return setError("Passwords do not match.");
         setLoading(true);
         await registerComplete({ firstName, lastName, email, password });
-        router.push("/home"); // TODO: change to your buyer home page
+        router.replace("/verify");
       }
     } catch (err) {
-      setError((err as Error).message || "Something went wrong. Try again.");
+      const msg = (err as Error).message;
+      setError(
+        /already registered/i.test(msg)
+          ? "This email already has a GetIt account. Use a different email, or log in."
+          : msg || "Something went wrong. Try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -127,7 +136,24 @@ export default function Register() {
         )}
 
         {step === "email" && (
-          <Field label="Email Address" type="email" value={email} onChange={setEmail} placeholder="Enter your email address" autoComplete="email" />
+          <>
+            <Field label="Email Address" type="email" value={email} onChange={setEmail} placeholder="Enter your email address" autoComplete="email" />
+            <label className="flex items-start gap-3 text-sm text-[#0f1a12]/70">
+              <input
+                type="checkbox"
+                checked={agree}
+                onChange={(e) => setAgree(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[#4bd381]"
+              />
+              <span>
+                I agree to the{" "}
+                <a href="https://getit.com.ng/terms" target="_blank" rel="noreferrer" className="font-semibold underline">
+                  Terms
+                </a>{" "}
+                and runner guidelines
+              </span>
+            </label>
+          </>
         )}
 
         {step === "code" && <OtpInput value={code} onChange={setCode} />}
@@ -156,18 +182,26 @@ export default function Register() {
         )}
 
         {step === "name" && (
-          <>
-            <p className="text-center text-[#0f1a12]">or</p>
-            <SocialButtons verb="Register" />
-            <p className="pt-4 text-center text-[#0f1a12]">
-              Already have an account?{" "}
-              <Link href="/login" className="font-medium text-[#4bd381] hover:underline">
-                Login
-              </Link>
-            </p>
-          </>
+          <p className="pt-4 text-center text-[#0f1a12]">
+            Already a runner?{" "}
+            <Link href="/login" className="font-medium text-[#4bd381] hover:underline">
+              Log in
+            </Link>
+          </p>
         )}
       </form>
     </AuthShell>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <DesktopGate
+      title="GetIt Runner works best on your phone"
+      body="Scan this code to continue. On your phone you get job alerts, and your screen stays awake while you are online."
+      storageKey="getit_runner_desktop_ok"
+    >
+      <Register />
+    </DesktopGate>
   );
 }

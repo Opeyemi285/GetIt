@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthShell from "@/components/auth/AuthShell";
-import SocialButtons from "@/components/auth/SocialButtons";
+import DesktopGate from "@/components/DesktopGate";
 import { ErrorText, Field, PrimaryButton } from "@/components/auth/ui";
-import Link from "next/link";
-import { api } from "@/lib/api";
+import { loginRunner } from "@/lib/auth";
+import { fetchMe, routeForStatus } from "@/lib/runner";
 
-export default function Login() {
+function Login() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,18 +19,15 @@ export default function Login() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Enter a valid email address.");
+    const clean = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(clean)) return setError("Enter a valid email address.");
     if (!password) return setError("Enter your password.");
 
     setLoading(true);
     try {
-      // change the path and field names to match your FastAPI login route
-      const data = await api<{ access_token: string }>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-      localStorage.setItem("token", data.access_token);
-      router.push("/home"); // TODO: change to your buyer home page
+      await loginRunner(clean, password);
+      const me = await fetchMe();
+      router.replace(routeForStatus(me.profile.status));
     } catch (err) {
       setError((err as Error).message || "Login failed. Try again.");
     } finally {
@@ -38,7 +36,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title="Welcome back," highlight="Login" onBack={() => router.push("/onboarding")}>
+    <AuthShell title="Welcome back," highlight="Login" onBack={() => router.push("/register")}>
       <form onSubmit={handleSubmit} className="step-in space-y-6" noValidate>
         <Field label="Email Address" type="email" value={email} onChange={setEmail} placeholder="Enter Email Address" autoComplete="email" />
         <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="Enter your password" autoComplete="current-password" />
@@ -49,16 +47,25 @@ export default function Login() {
           Login
         </PrimaryButton>
 
-        <p className="text-center text-[#0f1a12]">or</p>
-        <SocialButtons verb="Login" />
-
         <p className="pt-4 text-center text-[#0f1a12]">
-          Don&apos;t have an account?{" "}
+          New here?{" "}
           <Link href="/register" className="font-medium text-[#4bd381] hover:underline">
-            Register
+            Become a runner
           </Link>
         </p>
       </form>
     </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <DesktopGate
+      title="GetIt Runner works best on your phone"
+      body="Scan this code to continue. On your phone you get job alerts, and your screen stays awake while you are online."
+      storageKey="getit_runner_desktop_ok"
+    >
+      <Login />
+    </DesktopGate>
   );
 }
