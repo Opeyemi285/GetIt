@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from database import supabase
@@ -39,13 +39,17 @@ def runner_register_complete(data: RunnerRegisterRequest):
 
 
 @router.post("/auth/login")
-def runner_login(data: LoginRequest):
+def runner_login(data: LoginRequest, request: Request):
+    ip = client_ip(request)
+    check_limit(f"rlogin:email:{data.email}", 8, 900)
+    check_limit(f"rlogin:ip:{ip}", 60, 900)
+
     invalid = HTTPException(status_code=401, detail="Invalid email or password")
     rows = supabase.table("users").select("*").eq("email", data.email).execute().data
-    if not rows:
-        raise invalid
-    user = rows[0]
-    if user.get("role") != "runner" or not verify_password(data.password, user["password_hash"]):
+    user = rows[0] if rows else None
+    if not user or user.get("role") != "runner" or not verify_password(data.password, user["password_hash"]):
+        record_hit(f"rlogin:email:{data.email}")
+        record_hit(f"rlogin:ip:{ip}")
         raise invalid
     token = create_access_token({"user_id": user["id"], "email": user["email"], "role": "runner"})
     return {"access_token": token, "token_type": "bearer"}

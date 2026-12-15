@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException, Depends
+import os
+from fastapi import APIRouter, HTTPException, Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr, field_validator
 from jose import JWTError, jwt
 from database import supabase
+from datetime import datetime, timedelta, timezone
 from utils.security import (
     hash_password,
     verify_password,
@@ -12,8 +14,7 @@ from utils.security import (
     verify_otp_hash,
 )
 from utils.email import send_verification_email
-from datetime import datetime, timedelta, timezone
-import os
+from utils.ratelimit import check_limit, client_ip, hit, record_hit
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -77,7 +78,10 @@ class RegisterStartRequest(EmailModel):
 
 
 @router.post("/register/start")
-def register_start(data: RegisterStartRequest):
+def register_start(data: RegisterStartRequest, request: Request):
+    hit(f"start:email:cooldown:{data.email}", 1, 60, "Please wait a minute before requesting another code.")
+    hit(f"start:email:{data.email}", 5, 3600)
+    hit(f"start:ip:{client_ip(request)}", 30, 3600)
     existing = supabase.table("users").select("id").eq("email", data.email).execute()
     if existing.data:
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -102,7 +106,9 @@ class VerifyOTPRequest(EmailModel):
 
 
 @router.post("/register/verify")
-def verify_otp(data: VerifyOTPRequest):
+def verify_otp(data: VerifyOTPRequest, request: Request):
+    hit(f"verify:email:{data.email}", 10, 600)
+    hit(f"verify:ip:{client_ip(request)}", 60, 600)
     result = supabase.table("email_verifications") \
         .select("*").eq("email", data.email).eq("used", False).execute()
 
@@ -190,18 +196,29 @@ class LoginRequest(EmailModel):
 
 
 @router.post("/login")
-def login(data: LoginRequest):
+def login(data: LoginRequest, request: Request):
+    ip = client_ip(request)
+    check_limit(f"login:email:{data.email}", 8, 900)
+    check_limit(f"login:ip:{ip}", 60, 900)
+
+    def failed():
+        record_hit(f"login:email:{data.email}")
+        record_hit(f"login:ip:{ip}")
+
     result = supabase.table("users").select("*").eq("email", data.email).execute()
 
     if not result.data:
+        failed()
         raise HTTPException(status_code=404, detail="No account found with this email address.")
 
     user = result.data[0]
 
     if user.get("role", "buyer") != "buyer":
+        failed()
         raise HTTPException(status_code=404, detail="No account found with this email address.")
 
     if not verify_password(data.password, user["password_hash"]):
+        failed()
         raise HTTPException(status_code=401, detail="Incorrect password. Please try again.")
 
     token = create_access_token({
@@ -209,7 +226,6 @@ def login(data: LoginRequest):
         "email": user["email"],
         "role": "buyer"
     })
-    
     return {"access_token": token, "token_type": "bearer"}
 
 
