@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from database import supabase
 from datetime import datetime, timezone
 from routers.auth import get_current_user_id  # use whatever your cart router uses to require login
+from utils.ratelimit import hit
 
 router = APIRouter(prefix="/errands", tags=["Errands"])
 
@@ -96,6 +97,7 @@ def list_errands(user_id: str = Depends(get_current_user_id)):
 
 @router.post("", status_code=201)
 def create_errand(body: ErrandIn, user_id: str = Depends(get_current_user_id)):
+    hit(f"errand:user:{user_id}", 20, 3600)
     fees = calc_fees(body.shop_mode)
     amount_held = body.budget + fees["fees"]
 
