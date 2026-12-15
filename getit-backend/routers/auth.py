@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import OAuth2PasswordBearer
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from jose import JWTError, jwt
 from database import supabase
 from utils.security import (
@@ -23,32 +23,57 @@ optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login", auto_error=
 MAX_OTP_ATTEMPTS = 5
 
 
-def get_current_user_id(token: str = Depends(oauth2_scheme)) -> str:
+def _decode(token: str) -> dict:
     try:
-        payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
-        user_id = payload.get("user_id")
-        if user_id is None:
-            raise HTTPException(status_code=401, detail="Invalid token")
-        return user_id
+        return jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
+def get_current_user_id(token: str = Depends(oauth2_scheme)) -> str:
+    """Buyer routes. Tokens issued before roles existed count as buyer."""
+    payload = _decode(token)
+    user_id = payload.get("user_id")
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    if payload.get("role", "buyer") != "buyer":
+        raise HTTPException(status_code=403, detail="Not allowed")
+    return user_id
+
+
+def require_role(role: str):
+    def checker(token: str = Depends(oauth2_scheme)) -> str:
+        payload = _decode(token)
+        user_id = payload.get("user_id")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid token")
+        if payload.get("role", "buyer") != role:
+            raise HTTPException(status_code=403, detail="Not allowed")
+        return user_id
+    return checker
+
+
 def get_optional_user_id(token: str | None = Depends(optional_oauth2_scheme)) -> str | None:
-    """Returns the user id if a valid token is sent, otherwise None (guest)."""
+    """Returns the buyer's user id if a valid buyer token is sent, otherwise None (guest)."""
     if not token:
         return None
     try:
         payload = jwt.decode(token, os.getenv("JWT_SECRET"), algorithms=["HS256"])
-        return payload.get("user_id")
     except JWTError:
         return None
+    return payload.get("user_id") if payload.get("role", "buyer") == "buyer" else None
 
+class EmailModel(BaseModel):
+    email: EmailStr
 
-class RegisterStartRequest(BaseModel):
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+class RegisterStartRequest(EmailModel):
     first_name: str
     last_name: str
-    email: EmailStr
 
 
 @router.post("/register/start")
@@ -72,8 +97,7 @@ def register_start(data: RegisterStartRequest):
     return {"message": "Verification code sent"}
 
 
-class VerifyOTPRequest(BaseModel):
-    email: EmailStr
+class VerifyOTPRequest(EmailModel):
     code: str
 
 
@@ -113,16 +137,15 @@ def verify_otp(data: VerifyOTPRequest):
 
     return {"message": "Email verified successfully"}
 
-
-class RegisterCompleteRequest(BaseModel):
+class RegisterCompleteRequest(EmailModel):
     first_name: str
     last_name: str
-    email: EmailStr
     password: str
 
 
-@router.post("/register/complete")
-def register_complete(data: RegisterCompleteRequest):
+def complete_registration(data: RegisterCompleteRequest, role: str):
+    if len(data.password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
     if len(data.password) > 72:
         raise HTTPException(status_code=400, detail="Password cannot be longer than 72 characters.")
 
@@ -141,27 +164,28 @@ def register_complete(data: RegisterCompleteRequest):
         supabase.table("email_verifications").delete().eq("id", record["id"]).execute()
         raise HTTPException(status_code=400, detail="Verification session expired. Please verify your email again.")
 
-    password_hash = hash_password(data.password)
-
     user = supabase.table("users").insert({
         "first_name": data.first_name,
         "last_name": data.last_name,
         "email": data.email,
-        "password_hash": password_hash,
-        "is_verified": True
+        "password_hash": hash_password(data.password),
+        "is_verified": True,
+        "role": role,
     }).execute()
 
     supabase.table("email_verifications").delete().eq("id", record["id"]).execute()
 
-    token = create_access_token({
-        "user_id": user.data[0]["id"],
-        "email": data.email
-    })
-    return {"access_token": token, "token_type": "bearer"}
+    user_row = user.data[0]
+    token = create_access_token({"user_id": user_row["id"], "email": data.email, "role": role})
+    return user_row, {"access_token": token, "token_type": "bearer"}
 
 
-class LoginRequest(BaseModel):
-    email: EmailStr
+@router.post("/register/complete")
+def register_complete(data: RegisterCompleteRequest):
+    _, tokens = complete_registration(data, "buyer")
+    return tokens
+
+class LoginRequest(EmailModel):
     password: str
 
 
@@ -174,13 +198,18 @@ def login(data: LoginRequest):
 
     user = result.data[0]
 
+    if user.get("role", "buyer") != "buyer":
+        raise HTTPException(status_code=404, detail="No account found with this email address.")
+
     if not verify_password(data.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Incorrect password. Please try again.")
 
     token = create_access_token({
         "user_id": user["id"],
-        "email": user["email"]
+        "email": user["email"],
+        "role": "buyer"
     })
+    
     return {"access_token": token, "token_type": "bearer"}
 
 
