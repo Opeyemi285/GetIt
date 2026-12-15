@@ -8,6 +8,7 @@ import DesktopGate from "@/components/DesktopGate";
 import { ErrorText, Field, PrimaryButton } from "@/components/auth/ui";
 import { loginRunner } from "@/lib/auth";
 import { fetchMe, routeForStatus } from "@/lib/runner";
+import { takeNext } from "@/lib/session";
 
 function Login() {
   const router = useRouter();
@@ -27,7 +28,9 @@ function Login() {
     try {
       await loginRunner(clean, password);
       const me = await fetchMe();
-      router.replace(routeForStatus(me.profile.status));
+      const next = takeNext();
+      // only approved runners may jump to a saved page; everyone else goes to their status screen
+      router.replace(me.profile.status === "approved" && next ? next : routeForStatus(me.profile.status));
     } catch (err) {
       setError((err as Error).message || "Login failed. Try again.");
     } finally {

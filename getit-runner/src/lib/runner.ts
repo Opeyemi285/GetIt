@@ -32,3 +32,13 @@ export function routeForStatus(s: RunnerStatus): string {
   if (s === "approved") return "/home";
   return "/review";
 }
+
+export type Zone = { id: string; name: string };
+
+export const fetchZones = () => api<Zone[]>("/runner/zones");
+
+export const saveRunnerProfile = (phone: string, zone_id: string) =>
+  api<{ phone: string; zone_id: string }>("/runner/profile", {
+    method: "PUT",
+    body: JSON.stringify({ phone, zone_id }),
+  });
