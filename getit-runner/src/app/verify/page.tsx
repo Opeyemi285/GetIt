@@ -124,7 +124,9 @@ export default function VerifyPage() {
             onChange={(e) => setZoneId(e.target.value)}
             className="h-[52px] w-full rounded-xl border-2 border-[#e3e3e3] bg-transparent px-4 text-base text-[#0f1a12] outline-none transition focus:border-[#4bd381]"
           >
-            <option value="">{zones.length ? "Select your area" : "No areas available yet"}</option>
+            <option value="" disabled>
+              {zones.length ? "Select your area" : "No areas available yet"}
+            </option>
             {zones.map((z) => (
               <option key={z.id} value={z.id}>
                 {z.name}
