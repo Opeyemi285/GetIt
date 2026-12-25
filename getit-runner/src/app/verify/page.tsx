@@ -16,8 +16,13 @@ import {
 import { clearToken } from "@/lib/session";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 
-// the server stores 234801..., runners type and expect 0801...
-const displayPhone = (p: string | null) => (p && p.startsWith("234") ? `0${p.slice(3)}` : p ?? "");
+// Accept local and international formats while displaying the country code separately.
+function cleanPhone(raw: string) {
+  let d = raw.replace(/\D/g, "");
+  if (d.startsWith("234")) d = d.slice(3);
+  if (d.startsWith("0")) d = d.slice(1);
+  return d;
+}
 
 const DOCS = [
   { n: 1, title: "ID check", sub: "NIN, driver's licence or passport" },
@@ -48,7 +53,7 @@ export default function VerifyPage() {
         }
         setMe(m);
         setZones(z);
-        setPhone(displayPhone(m.profile.phone));
+        setPhone(cleanPhone(m.profile.phone ?? ""));
         setZoneId(m.profile.zone_id ?? "");
         setLoading(false);
       })
@@ -67,13 +72,12 @@ export default function VerifyPage() {
     e.preventDefault();
     setError("");
     setInfo("");
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 10 || digits.length > 13) return setError("Enter a valid Nigerian mobile number.");
+    if (!/^[789]\d{9}$/.test(phone)) return setError("Enter a valid Nigerian mobile number.");
     if (!zoneId) return setError("Choose the area you cover.");
 
     setSaving(true);
     try {
-      await saveRunnerProfile(phone.trim(), zoneId);
+      await saveRunnerProfile(`+234${phone}`, zoneId);
       setInfo("Details saved. Next we will ask for your ID, selfie and guarantor.");
     } catch (err) {
       setError((err as Error).message || "Could not save. Try again.");
@@ -108,10 +112,11 @@ export default function VerifyPage() {
         <Field
           label="Phone Number"
           type="tel"
+          prefix="+234"
           value={phone}
-          onChange={setPhone}
-          placeholder="0801 234 5678"
-          autoComplete="tel"
+          onChange={(v) => setPhone(cleanPhone(v))}
+          placeholder="801 234 5678"
+          autoComplete="tel-national"
         />
         <p className="-mt-3 text-sm text-[#6b7a70]">
           We will call or message this number to confirm it is yours before you can start.

@@ -9,6 +9,7 @@ export function Field({
   onChange,
   placeholder,
   autoComplete,
+  prefix,
 }: {
   label: string;
   type?: string;
@@ -16,6 +17,7 @@ export function Field({
   onChange: (v: string) => void;
   placeholder: string;
   autoComplete?: string;
+  prefix?: string;
 }) {
   const [show, setShow] = useState(false);
   const isPassword = type === "password";
@@ -24,13 +26,18 @@ export function Field({
     <label className="block">
       <span className="mb-2 block text-base text-[#0f1a12]">{label}</span>
       <div className="relative">
+        {prefix && (
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 border-r border-[#e3e3e3] pr-3 text-base font-bold text-[#0f1a12]">
+            {prefix}
+          </span>
+        )}
         <input
           type={isPassword && show ? "text" : type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           autoComplete={autoComplete}
-          className="h-[52px] w-full rounded-xl border-2 border-[#e3e3e3] bg-transparent px-4 pr-12 text-base text-[#0f1a12] outline-none transition placeholder:text-[#8a948d] focus:border-[#4bd381]"
+          className={`h-[52px] w-full rounded-xl border-2 border-[#e3e3e3] bg-transparent ${prefix ? "pl-[5.25rem] pr-4" : "px-4 pr-12"} text-base text-[#0f1a12] outline-none transition placeholder:text-[#8a948d] focus:border-[#4bd381]`}
         />
         {isPassword && (
           <button
