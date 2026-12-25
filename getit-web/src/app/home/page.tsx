@@ -46,12 +46,13 @@ export default function Home() {
   const [cartCount, setCartCount] = useState(0);
   const [fabCollapsed, setFabCollapsed] = useState(false);
 
-  // collapse the New Errand button once the user scrolls down
+  // Collapse on scroll down and expand on scroll up.
   useEffect(() => {
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
       if (y > last && y > 80) setFabCollapsed(true);
+      if (y < last || y <= 80) setFabCollapsed(false);
       last = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
