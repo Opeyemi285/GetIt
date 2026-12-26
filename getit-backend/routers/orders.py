@@ -130,7 +130,7 @@ def cancel_order(order_id: str, user_id: str = Depends(get_current_user_id)):
         rows = (
             supabase.table("orders")
             .update({"status": "cancelled", "cancelled_at": datetime.now(timezone.utc).isoformat()})
-            .eq("id", order_id).eq("user_id", user_id).eq("status", "awaiting_payment")
+            .eq("id", order_id).eq("user_id", user_id).in_("status", ["awaiting_payment", "searching"])
             .execute().data
         )
     except Exception:
