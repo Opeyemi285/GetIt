@@ -26,11 +26,12 @@ export async function placeOrders(input: {
   payment: PaymentMethod;
 }) {
   const placedItemIds: string[] = [];
+  const orderIds: string[] = [];
   let orderCount = 0;
 
   for (const g of groupByStore(input.items)) {
     try {
-      await api("/orders", {
+      const created = await api<{ id: string }>("/orders", {
         method: "POST",
         body: JSON.stringify({
           store_id: g.storeId,
@@ -47,6 +48,7 @@ export async function placeOrders(input: {
           payment_method: input.payment,
         }),
       });
+      orderIds.push(created.id);
       orderCount++;
       placedItemIds.push(...g.items.map((i) => i.cartItemId));
     } catch (e) {
@@ -54,6 +56,7 @@ export async function placeOrders(input: {
       const msg = (e as Error).message || "Could not place the order.";
       return {
         placedItemIds,
+        orderIds,
         orderCount,
         error:
           orderCount > 0
@@ -63,7 +66,7 @@ export async function placeOrders(input: {
     }
   }
 
-  return { placedItemIds, orderCount, error: null as string | null };
+  return { placedItemIds, orderIds, orderCount, error: null as string | null };
 }
 export type OrderItem = {
   id: string;
@@ -82,10 +85,32 @@ export type Order = {
   date: string;
   status: string;
   total: number;
+  deliveryAddress?: string;
+  paidAt?: string;
   items: OrderItem[];
   // not sent by the backend yet, the page shows it once it exists
   runner?: { name: string; photo?: string; rating?: number; reviews?: number };
 };
+
+export const isActiveOrder = (order: Order) =>
+  ["awaiting payment", "in progress", "finding runner", "runner assigned", "shopping", "on the way"].includes(
+    order.status.toLowerCase()
+  );
+
+export async function fetchCatalogOrder(id: string): Promise<Order | null> {
+  const rows = await api<any[]>("/orders");
+  const o = rows.find((row) => row.id === id);
+  if (!o) return null;
+  return {
+    id: o.id, kind: "order", storeName: o.storeName || "Store", storeLogo: o.storeLogo || undefined,
+    date: o.date, status: catalogStatusLabel(o.status), total: Number(o.total ?? 0),
+    deliveryAddress: o.delivery_address || undefined, paidAt: o.paid_at || undefined,
+    items: (o.items ?? []).map((i: any): OrderItem => ({
+      id: i.id, name: i.name, qty: i.qty, unit: i.unit || undefined,
+      price: Number(i.price), image: i.image || undefined,
+    })),
+  };
+}
 
 const STATUS_LABELS: Record<string, string> = {
   awaiting_payment: "Awaiting payment",
@@ -103,6 +128,13 @@ const statusLabel = (s: string) =>
   STATUS_LABELS[s] ??
   (s.includes("_") ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ") : s);
 
+// Older catalog orders used in_progress immediately after payment.
+const catalogStatusLabel = (s: string) => {
+  if (s === "in_progress" || s === "searching") return "Finding runner";
+  if (["runner_assigned", "shopping", "on_the_way"].includes(s)) return "In Progress";
+  return statusLabel(s);
+};
+
 export async function fetchOrders(): Promise<Order[]> {
   const [rows, errandRows] = await Promise.all([
     api<any[]>("/orders"),
@@ -119,7 +151,7 @@ export async function fetchOrders(): Promise<Order[]> {
     storeName: o.storeName || "Store",
     storeLogo: o.storeLogo || undefined,
     date: o.date,
-    status:STATUS_LABELS[o.status] ?? o.status,
+    status: catalogStatusLabel(o.status),
     total: Number(o.total ?? 0),
     items: (o.items ?? []).map(
       (i: any): OrderItem => ({

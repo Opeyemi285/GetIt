@@ -54,6 +54,7 @@ function ErrandStatus() {
   const [placeType, setPlaceType] = useState<string>();
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -96,9 +97,11 @@ function ErrandStatus() {
     setError("");
     try {
       await cancelErrand(id);
+      setConfirmCancel(false);
       await load();
       setBusy(false);
     } catch (e) {
+      setConfirmCancel(false);
       setError(
         e instanceof ApiError && e.status === 409
           ? "A runner has just picked this up, so it can no longer be cancelled here."
@@ -201,7 +204,7 @@ function ErrandStatus() {
             </h2>
             <p className="mt-2 text-sm text-[#0f1a12]/60">
               {noRunner
-                ? "You can keep waiting, since we will notify you if one accepts, or cancel this errand."
+                ? "You can keep waiting or cancel this errand."
                 : slow
                 ? "This is taking longer than usual. Hang tight."
                 : "This usually takes under 2 minutes."}
@@ -226,7 +229,7 @@ function ErrandStatus() {
       <div className="fixed inset-x-0 bottom-0 border-t border-black/5 bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
         <div className="mx-auto max-w-md">
           <button
-            onClick={cancel}
+            onClick={() => setConfirmCancel(true)}
             disabled={busy}
             className="w-full rounded-full border-2 border-[#0f1a12] py-4 font-bold transition hover:bg-black/5 disabled:opacity-50"
           >
@@ -234,6 +237,16 @@ function ErrandStatus() {
           </button>
         </div>
       </div>
+      {confirmCancel && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-5 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="cancel-errand-title">
+        <div className="w-full max-w-md rounded-3xl bg-white p-6">
+          <h2 id="cancel-errand-title" className="text-xl font-bold">Cancel this errand?</h2>
+          <p className="mt-2 text-sm text-[#0f1a12]/60">{unpaid ? "Your errand has not been paid for yet." : "Your errand is still waiting for a runner. Payment refunds are handled separately."}</p>
+          <div className="mt-6 space-y-3">
+            <button onClick={cancel} disabled={busy} className="w-full rounded-full bg-[#4bd381] py-3 font-bold disabled:opacity-50">{busy ? "Cancelling…" : "Yes, cancel errand"}</button>
+            <button onClick={() => setConfirmCancel(false)} disabled={busy} className="w-full rounded-full border border-black/20 py-3 font-bold">Keep errand</button>
+          </div>
+        </div>
+      </div>}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import GlassNav from "@/components/GlassNav";
 import { ApiError } from "@/lib/api";
 import { formatPrice } from "@/lib/currency";
-import { fetchOrders, type Order } from "@/lib/orders";
+import { fetchOrders, isActiveOrder, type Order } from "@/lib/orders";
 import { AUTH_ENTRY, setNext } from "@/lib/session";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 
@@ -185,6 +185,11 @@ export default function OrdersPage() {
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activePanel, setActivePanel] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("active") === "1") setActivePanel(true);
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -208,18 +213,45 @@ export default function OrdersPage() {
     };
   }, [ready, attempt, router]);
 
+  const active = useMemo(() => orders.filter(isActiveOrder), [orders]);
+  const hasActive = active.length > 0;
+  useEffect(() => {
+    if (!ready || !hasActive) return;
+    let cancelled = false;
+    let pending = false;
+    const refresh = async () => {
+      if (document.hidden || pending) return;
+      pending = true;
+      try {
+        const next = await fetchOrders();
+        if (!cancelled) setOrders(next);
+      } catch {
+        // Retain the last successful list and retry on the next interval.
+      } finally { pending = false; }
+    };
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [ready, hasActive]);
+
   // lock page scroll and close on Escape while the order panel is open
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId && !activePanel) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedId(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setSelectedId(null); setActivePanel(false); }
+    };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [selectedId]);
+  }, [selectedId, activePanel]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -232,10 +264,6 @@ export default function OrdersPage() {
   }, [orders, query]);
 
   const selected = orders.find((o) => o.id === selectedId) ?? null;
-  // the floating button opens the order in progress, or the latest one if nothing is in progress
-  const catalog = orders.filter((o) => o.kind !== "errand");
-  const current = catalog.find(isInProgress) ?? catalog[0] ?? null;
-
   function goBack() {
     if (window.history.length > 1) router.back();
     else router.push("/home");
@@ -352,21 +380,51 @@ export default function OrdersPage() {
         )}
       </main>
 
-      {/* Floating button: shows the items ordered */}
-      {!loading && !error && current && !selected && (
+      {/* Floating button: lists active orders and errands. */}
+      {!loading && !error && hasActive && !selected && !activePanel && (
         <button
-          onClick={() => setSelectedId(current.id)}
+          onClick={() => setActivePanel(true)}
           className="fixed bottom-28 right-4 z-30 flex items-center gap-2 rounded-full bg-[#4bd381] py-4 pl-5 pr-6 font-bold text-[#0f1a12] shadow-lg transition hover:brightness-105 active:scale-95 lg:bottom-32 lg:right-10"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <rect x="5" y="3" width="14" height="18" rx="2" />
             <path d="M9 8h6M9 12h6M9 16h4" />
           </svg>
-          Items ordered
+          Active orders
           <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#0f1a12] px-1.5 text-xs text-white">
-            {current.items.reduce((n, i) => n + i.qty, 0)}
+            {active.length}
           </span>
         </button>
+      )}
+
+      {activePanel && (
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Active orders">
+          <button aria-label="Close active orders" onClick={() => setActivePanel(false)} className="absolute inset-0 bg-black/40" />
+          <section className="step-in absolute inset-x-0 bottom-0 top-10 overflow-y-auto rounded-t-3xl bg-[#fafaf9] p-5 lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[480px] lg:rounded-l-3xl lg:rounded-tr-none lg:p-8">
+            <header className="mb-5 flex items-center justify-between gap-4">
+              <h2 className="text-xl font-bold text-[#0f1a12]">Active orders</h2>
+              <button onClick={() => setActivePanel(false)} className="rounded-full px-4 py-2 font-semibold hover:bg-black/5">Close</button>
+            </header>
+            {active.length === 0 ? <p className="text-[#0f1a12]/60">You have no active orders.</p> : (
+              <ul className="space-y-3">
+                {active.map((o) => (
+                  <li key={`${o.kind}-${o.id}`}>
+                    <button className="w-full rounded-2xl bg-white p-4 text-left ring-1 ring-black/5 hover:bg-[#f0fbf4]" onClick={() => {
+                      setActivePanel(false);
+                      router.push(o.kind === "errand" ? `/request/${o.id}` : `/orders/${o.id}`);
+                    }}>
+                      <span className="block font-bold text-[#0f1a12]">{o.storeName}</span>
+                      <span className={`mt-1 block text-sm font-semibold ${statusClass(o.status)}`}>{o.status}</span>
+                      <span className="mt-1 block text-sm text-[#0f1a12]/60">
+                        {o.items.reduce((n, i) => n + i.qty, 0)} items · {o.kind === "errand" ? "Errand" : "Order"} · View details
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       )}
 
       {selected && <OrderDetail order={selected} onClose={() => setSelectedId(null)} />}
