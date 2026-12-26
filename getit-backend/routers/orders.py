@@ -68,10 +68,11 @@ def create_order(order: OrderCreate, user_id: str = Depends(get_current_user_id)
             "image_url": p.get("image_url"),
         })
 
+    initial_status = "searching" if order.payment_method == "cash" else "awaiting_payment"
     new_order = supabase.table("orders").insert({
         "user_id": user_id,
         "store_id": store_id,
-        "status": "awaiting_payment",
+        "status": initial_status,
         "total": float(total),
         "delivery_address": (order.delivery_address or "").strip() or None,
         "delivery_notes": (order.delivery_notes or "").strip() or None,
@@ -86,12 +87,12 @@ def create_order(order: OrderCreate, user_id: str = Depends(get_current_user_id)
         supabase.table("orders").delete().eq("id", new_order["id"]).execute()
         raise HTTPException(status_code=500, detail="Could not save your order")
 
-    return {"id": new_order["id"], "status": "awaiting_payment", "total": float(total)}
+    return {"id": new_order["id"], "status": initial_status, "total": float(total)}
 
 @router.get("")
 def get_orders(user_id: str = Depends(get_current_user_id)):
     orders_result = supabase.table("orders") \
-        .select("id, status, total, created_at, stores(name, image_url), order_items(*)") \
+        .select("id, status, total, created_at, delivery_address, paid_at, stores(name, image_url), order_items(*)") \
         .eq("user_id", user_id) \
         .order("created_at", desc=True) \
         .execute()
@@ -104,6 +105,8 @@ def get_orders(user_id: str = Depends(get_current_user_id)):
             "storeName": store.get("name", ""),
             "storeLogo": store.get("image_url", ""),
             "date": o["created_at"],
+            "delivery_address": o.get("delivery_address"),
+            "paid_at": o.get("paid_at"),
             "status": o["status"],
             "total": o["total"],
             "items": [
@@ -144,7 +147,7 @@ def dev_pay_order(order_id: str, user_id: str = Depends(get_current_user_id)):
     try:
         rows = (
             supabase.table("orders")
-            .update({"status": "in_progress", "paid_at": datetime.now(timezone.utc).isoformat()})
+            .update({"status": "searching", "paid_at": datetime.now(timezone.utc).isoformat()})
             .eq("id", order_id).eq("user_id", user_id).eq("status", "awaiting_payment")
             .execute().data
         )
@@ -152,4 +155,4 @@ def dev_pay_order(order_id: str, user_id: str = Depends(get_current_user_id)):
         rows = []
     if not rows:
         raise HTTPException(status_code=409, detail="Already paid or not found")
-    return {"id": order_id, "status": "in_progress"}
+    return {"id": order_id, "status": "searching"}
