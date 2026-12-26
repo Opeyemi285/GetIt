@@ -144,15 +144,12 @@ def cancel_order(order_id: str, user_id: str = Depends(get_current_user_id)):
 def dev_pay_order(order_id: str, user_id: str = Depends(get_current_user_id)):
     if os.getenv("ALLOW_DEV_PAY") != "1":
         raise HTTPException(status_code=404, detail="Not found")
-    try:
-        rows = (
-            supabase.table("orders")
-            .update({"status": "searching", "paid_at": datetime.now(timezone.utc).isoformat()})
-            .eq("id", order_id).eq("user_id", user_id).eq("status", "awaiting_payment")
-            .execute().data
-        )
-    except Exception:
-        rows = []
+    rows = (
+        supabase.table("orders")
+        .update({"status": "searching", "paid_at": datetime.now(timezone.utc).isoformat()})
+        .eq("id", order_id).eq("user_id", user_id).eq("status", "awaiting_payment")
+        .execute().data
+    )
     if not rows:
         raise HTTPException(status_code=409, detail="Already paid or not found")
     return {"id": order_id, "status": "searching"}
